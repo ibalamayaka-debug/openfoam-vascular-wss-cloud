@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🕸️ 颈动脉蹼薄隔膜滞留袋 55% (青年卒中高 RRT/ECAP · Casson)',
+      p: { geometry: 'carotid_web_shelf', rheology: 'Casson', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 350, heart_rate_bpm: 72, pulsatility_index: 1.3 },
+    },
+    {
+      label: '📿 纤维肌性发育不良 FMD 串珠样肾动脉 55% (多级振荡涡 · Bird-Carreau)',
+      p: { geometry: 'fmd_string_of_beads', rheology: 'BirdCarreau', diameter_mm: 5.5, severity_pct: 55, mean_flow_ml_min: 440, heart_rate_bpm: 74, pulsatility_index: 1.2 },
+    },
+    {
       label: '🧠 椎基底动脉 3D 延长迂曲扩张 VBD 75% (极低剪切卒中血栓 · Casson)',
       p: { geometry: 'vertebrobasilar_dolichoectasia', rheology: 'Casson', diameter_mm: 4.5, severity_pct: 75, mean_flow_ml_min: 170, heart_rate_bpm: 72, pulsatility_index: 1.1 },
     },
@@ -239,6 +247,8 @@ export const App: React.FC = () => {
               <option value="femoral_stent_overlap">{t.geomFemoralSfa}</option>
               <option value="vertebrobasilar_dolichoectasia">{t.geomDolicho}</option>
               <option value="graft_anastomosis_hood">{t.geomBypass}</option>
+              <option value="carotid_web_shelf">{t.geomCarotidWeb}</option>
+              <option value="fmd_string_of_beads">{t.geomFmdBeads}</option>
             </select>
           </label>
 

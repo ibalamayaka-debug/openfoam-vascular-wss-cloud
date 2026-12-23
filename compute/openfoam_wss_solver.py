@@ -57,6 +57,8 @@ VALID_GEOMETRIES = (
     "femoral_stent_overlap",
     "vertebrobasilar_dolichoectasia",
     "graft_anastomosis_hood",
+    "carotid_web_shelf",
+    "fmd_string_of_beads",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -257,7 +259,7 @@ def _artery_centerline_and_radius(
     sev = p.severity_pct / 100.0
     n = len(u)
 
-    L_tot = 10.0 * D0 if p.geometry in ("femoral_stent_overlap", "vertebrobasilar_dolichoectasia") else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend", "graft_anastomosis_hood") else 8.0 * D0)
+    L_tot = 10.0 * D0 if p.geometry in ("femoral_stent_overlap", "vertebrobasilar_dolichoectasia", "fmd_string_of_beads") else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend", "graft_anastomosis_hood") else 8.0 * D0)
     s = u * L_tot
     cx = s.copy()
     cy = np.zeros(n, dtype=np.float64)
@@ -406,6 +408,23 @@ def _artery_centerline_and_radius(
         toe_lobe = 0.5 * (1.0 - np.cos(theta))
         rad = R0 * (1.0 + 0.42 * bh * (0.35 + 0.65 * hood_lobe) - 0.86 * sev * bt * (0.35 + 0.65 * toe_lobe))
         rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "carotid_web_shelf":
+        # Carotid Artery Web: thin razor-like posterior intimal shelf inside carotid bulb -> deep distal stagnation pocket (cryptogenic stroke!)
+        s_bulb, s_web = 0.44 * L_tot, 0.36 * L_tot
+        w_bulb, w_web = 1.55 * D0, 0.46 * D0
+        bb = np.where(np.abs(s - s_bulb) <= w_bulb, 0.5 * (1.0 + np.cos(math.pi * (s - s_bulb) / w_bulb)), 0.0)
+        bw = np.where(np.abs(s - s_web) <= w_web, 0.5 * (1.0 + np.cos(math.pi * (s - s_web) / w_web)), 0.0)
+        shelf_lobe = 0.5 * (1.0 - np.cos(theta))
+        cy = 0.20 * R0 * bb + 0.32 * sev * R0 * bw
+        rad = R0 * (1.0 + 0.34 * bb - 0.90 * sev * bw * (0.25 + 0.75 * shelf_lobe))
+        rad = np.maximum(rad, 0.28 * R0)
+    elif p.geometry == "fmd_string_of_beads":
+        # Fibromuscular Dysplasia (FMD) String-of-Beads: 4 alternating aneurysmal micro-beads & stenotic septa!
+        env = np.where((u >= 0.14) & (u <= 0.86), np.sin(math.pi * (u - 0.14) / 0.72) ** 2, 0.0)
+        wave = np.sin(8.0 * math.pi * (u - 0.14) / 0.72)
+        cy = 0.35 * D0 * (np.sin(math.pi * u) ** 2)
+        rad = R0 * (1.0 + 0.48 * sev * env * wave)
+        rad = np.maximum(rad, 0.30 * R0)
 
     # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
@@ -465,6 +484,10 @@ def _artery_centerline_and_radius(
     elif p.geometry == "graft_anastomosis_hood":
         cy_p = 1.10 * D0 * (np.sin(math.pi * u_p) ** 2) * (1.0 - 0.45 * u_p)
         cy_m = 1.10 * D0 * (np.sin(math.pi * u_m) ** 2) * (1.0 - 0.45 * u_m)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "fmd_string_of_beads":
+        cy_p = 0.35 * D0 * (np.sin(math.pi * u_p) ** 2)
+        cy_m = 0.35 * D0 * (np.sin(math.pi * u_m) ** 2)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
     else:
         dydx = np.zeros(n, dtype=np.float64)

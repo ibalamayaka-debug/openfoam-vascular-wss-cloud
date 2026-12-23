@@ -24,7 +24,9 @@ interface VascularWssParams {
     | 'popliteal_entrapment_bend'
     | 'femoral_stent_overlap'
     | 'vertebrobasilar_dolichoectasia'
-    | 'graft_anastomosis_hood';
+    | 'graft_anastomosis_hood'
+    | 'carotid_web_shelf'
+    | 'fmd_string_of_beads';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -87,7 +89,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                               ? 'vertebrobasilar_dolichoectasia'
                               : gRaw === 'graft_anastomosis_hood'
                                 ? 'graft_anastomosis_hood'
-                                : 'carotid_bulb_plaque';
+                                : gRaw === 'carotid_web_shelf'
+                                  ? 'carotid_web_shelf'
+                                  : gRaw === 'fmd_string_of_beads'
+                                    ? 'fmd_string_of_beads'
+                                    : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'

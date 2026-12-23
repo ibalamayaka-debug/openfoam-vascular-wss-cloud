@@ -15,7 +15,9 @@ export type VesselGeometry =
   | 'vertebrobasilar_dolichoectasia'
   | 'graft_anastomosis_hood'
   | 'carotid_web_shelf'
-  | 'fmd_string_of_beads';
+  | 'fmd_string_of_beads'
+  | 'subclavian_artery_kink'
+  | 'iliac_kissing_stents';
 
 export type RheologyModel = 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
 export type WallFieldId = 'TAWSS_pa' | 'OSI' | 'RRT' | 'ECAP' | 'Peak_WSS_pa' | 'p_mmhg' | 'mu_mpas';

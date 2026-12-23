@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🌀 锁骨下动脉 3D 空间扭折 55% (强螺旋 Dean 涡 · Bird-Carreau)',
+      p: { geometry: 'subclavian_artery_kink', rheology: 'BirdCarreau', diameter_mm: 7.0, severity_pct: 55, mean_flow_ml_min: 480, heart_rate_bpm: 72, pulsatility_index: 1.4 },
+    },
+    {
+      label: '💋 腹主-髂动脉对吻支架 D 形重塑 50% (分流隔嵴低剪切 · Casson)',
+      p: { geometry: 'iliac_kissing_stents', rheology: 'Casson', diameter_mm: 9.0, severity_pct: 50, mean_flow_ml_min: 820, heart_rate_bpm: 70, pulsatility_index: 1.5 },
+    },
+    {
       label: '🕸️ 颈动脉蹼薄隔膜滞留袋 55% (青年卒中高 RRT/ECAP · Casson)',
       p: { geometry: 'carotid_web_shelf', rheology: 'Casson', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 350, heart_rate_bpm: 72, pulsatility_index: 1.3 },
     },
@@ -249,6 +257,8 @@ export const App: React.FC = () => {
               <option value="graft_anastomosis_hood">{t.geomBypass}</option>
               <option value="carotid_web_shelf">{t.geomCarotidWeb}</option>
               <option value="fmd_string_of_beads">{t.geomFmdBeads}</option>
+              <option value="subclavian_artery_kink">{t.geomSubclavianKink}</option>
+              <option value="iliac_kissing_stents">{t.geomIliacKissing}</option>
             </select>
           </label>
 

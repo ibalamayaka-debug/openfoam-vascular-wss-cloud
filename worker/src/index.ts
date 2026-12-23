@@ -26,7 +26,9 @@ interface VascularWssParams {
     | 'vertebrobasilar_dolichoectasia'
     | 'graft_anastomosis_hood'
     | 'carotid_web_shelf'
-    | 'fmd_string_of_beads';
+    | 'fmd_string_of_beads'
+    | 'subclavian_artery_kink'
+    | 'iliac_kissing_stents';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -93,7 +95,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                                   ? 'carotid_web_shelf'
                                   : gRaw === 'fmd_string_of_beads'
                                     ? 'fmd_string_of_beads'
-                                    : 'carotid_bulb_plaque';
+                                    : gRaw === 'subclavian_artery_kink'
+                                      ? 'subclavian_artery_kink'
+                                      : gRaw === 'iliac_kissing_stents'
+                                        ? 'iliac_kissing_stents'
+                                        : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'

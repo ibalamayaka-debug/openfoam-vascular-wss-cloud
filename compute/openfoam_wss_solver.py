@@ -698,53 +698,52 @@ def run_openfoam_vascular_wss(params: VascularWssParams) -> Dict[str, Any]:
         t_solve = time.perf_counter() - t_solve0
 
         t_post0 = time.perf_counter()
-        (workdir / "case.foam").write_text("", encoding="utf-8")
+        _run_foam(
+            workdir,
+            "foamToVTK -useTimeName -noFaceZones -noZero -fields '(U p wallShearStress)'",
+            timeout=90,
+        )
 
-        reader = vtk.vtkOpenFOAMReader()
-        reader.SetFileName(str(workdir / "case.foam"))
-        reader.SetCreateCellToPoint(True)
-        reader.SetDecomposePolyhedra(False)
-        reader.UpdateInformation()
-        reader.EnableAllPatchArrays()
-        reader.EnableAllCellArrays()
-        reader.EnableAllPointArrays()
-        reader.Update()
+        # Discover exported VTK time directories cleanly (e.g. VTK/case_0.16 or VTK/0.16)
+        vtk_root = workdir / "VTK"
+        time_entries: List[Tuple[float, Path]] = []
+        for child in vtk_root.iterdir():
+            if not child.is_dir():
+                continue
+            # Directory name is either "<time>" or "<case>_<time>"
+            tail = child.name.rsplit("_", 1)[-1]
+            try:
+                tv = float(tail)
+                if tv > 1e-9 and (child / "internal.vtu").is_file():
+                    time_entries.append((tv, child))
+            except ValueError:
+                pass
+        time_entries.sort(key=lambda x: x[0])
 
-        time_vals_vtk = reader.GetTimeValues()
-        all_times = [float(time_vals_vtk.GetValue(i)) for i in range(time_vals_vtk.GetNumberOfValues())]
-        # Keep the full beat samples after t_warmup = 0.20 * T_cycle (typically 10 time steps across 1 full cardiac cycle)
         t_warmup = 0.20 * T_cycle - 1e-4
-        beat_times = [t for t in all_times if t >= t_warmup]
-        if len(beat_times) < 4:
-            beat_times = [t for t in all_times if t > 1e-9]
-        if not beat_times:
-            raise RuntimeError("OpenFOAM produced no transient timesteps")
+        beat_entries = [(tv, d) for tv, d in time_entries if tv >= t_warmup]
+        if len(beat_entries) < 4:
+            beat_entries = time_entries
+        if not beat_entries:
+            raise RuntimeError("foamToVTK produced no transient VTK time directories")
 
-        def get_patch_poly(mb, name_want: str):
-            it = mb.NewIterator()
-            it.UnRegister(None)
-            it.InitTraversal()
-            while not it.IsDoneWithTraversal():
-                meta = it.GetCurrentMetaData()
-                nm = meta.Get(vtk.vtkCompositeDataSet.NAME()) if meta and meta.Has(vtk.vtkCompositeDataSet.NAME()) else ""
-                ds = it.GetCurrentDataObject()
-                if nm == name_want and isinstance(ds, vtk.vtkPolyData):
-                    return ds
-                it.GoToNextItem()
-            return None
+        def read_vtp_pts(path: Path):
+            r = vtk.vtkXMLPolyDataReader()
+            r.SetFileName(str(path))
+            r.Update()
+            c2p = vtk.vtkCellDataToPointData()
+            c2p.SetInputData(r.GetOutput())
+            c2p.Update()
+            return c2p.GetOutput()
 
-        def get_internal_mesh(mb):
-            it = mb.NewIterator()
-            it.UnRegister(None)
-            it.InitTraversal()
-            while not it.IsDoneWithTraversal():
-                meta = it.GetCurrentMetaData()
-                nm = meta.Get(vtk.vtkCompositeDataSet.NAME()) if meta and meta.Has(vtk.vtkCompositeDataSet.NAME()) else ""
-                ds = it.GetCurrentDataObject()
-                if nm == "internalMesh" and isinstance(ds, vtk.vtkUnstructuredGrid):
-                    return ds
-                it.GoToNextItem()
-            return None
+        def read_vtu_pts(path: Path):
+            r = vtk.vtkXMLUnstructuredGridReader()
+            r.SetFileName(str(path))
+            r.Update()
+            c2p = vtk.vtkCellDataToPointData()
+            c2p.SetInputData(r.GetOutput())
+            c2p.Update()
+            return c2p.GetOutput()
 
         wall_wss_vecs = []
         wall_wss_mags = []
@@ -755,27 +754,27 @@ def run_openfoam_vascular_wss(params: VascularWssParams) -> Dict[str, Any]:
         ts_wss_mean = []
         ts_wss_max = []
 
-        peak_idx = 0
+        peak_dir: Optional[Path] = None
         peak_u_global = -1.0
         wall_ref_poly = None
         n_cells = 0
         n_nodes = 0
 
-        for idx, tv in enumerate(beat_times):
-            reader.UpdateTimeStep(tv)
-            reader.Update()
-            mb = reader.GetOutput()
-            wp = get_patch_poly(mb, "wall")
-            im = get_internal_mesh(mb)
-            if wp is None or im is None:
-                continue
+        for tv, tdir in beat_entries:
+            wp_path = tdir / "boundary" / "wall.vtp"
+            if not wp_path.is_file():
+                wp_cands = list(tdir.rglob("wall.vtp"))
+                if not wp_cands:
+                    continue
+                wp_path = wp_cands[0]
+            wp = read_vtp_pts(wp_path)
+            im = read_vtu_pts(tdir / "internal.vtu")
             if wall_ref_poly is None:
                 wall_ref_poly = vtk.vtkPolyData()
                 wall_ref_poly.DeepCopy(wp)
                 n_cells = int(im.GetNumberOfCells())
                 n_nodes = int(im.GetNumberOfPoints())
 
-            # Extract wallShearStress vector [m^2/s^2] * rho -> Pa
             wss_arr = wp.GetPointData().GetArray("wallShearStress")
             if wss_arr is not None:
                 w_np = numpy_support.vtk_to_numpy(wss_arr).astype(np.float64) * BLOOD_RHO
@@ -798,28 +797,28 @@ def run_openfoam_vascular_wss(params: VascularWssParams) -> Dict[str, Any]:
             u_pk = float(np.max(u_mag_im))
             if u_pk > peak_u_global:
                 peak_u_global = u_pk
-                peak_idx = idx
+                peak_dir = tdir
 
-            inlet_p = get_patch_poly(mb, "inlet")
-            outlet_p = get_patch_poly(mb, "outlet")
             dp_mmhg = 0.0
-            if inlet_p is not None and outlet_p is not None:
-                pi_arr = inlet_p.GetPointData().GetArray("p")
-                po_arr = outlet_p.GetPointData().GetArray("p")
-                if pi_arr is not None and po_arr is not None:
+            in_path = tdir / "boundary" / "inlet.vtp"
+            out_path = tdir / "boundary" / "outlet.vtp"
+            if in_path.is_file() and out_path.is_file():
+                in_p = read_vtp_pts(in_path).GetPointData().GetArray("p")
+                out_p = read_vtp_pts(out_path).GetPointData().GetArray("p")
+                if in_p is not None and out_p is not None:
                     dp_mmhg = float(
-                        (np.mean(numpy_support.vtk_to_numpy(pi_arr)) - np.mean(numpy_support.vtk_to_numpy(po_arr)))
+                        (np.mean(numpy_support.vtk_to_numpy(in_p)) - np.mean(numpy_support.vtk_to_numpy(out_p)))
                         * BLOOD_RHO
                         * PA_TO_MMHG
                     )
 
-            ts_t_phase.append(round((tv - beat_times[0]) / max(T_cycle, 1e-6), 3))
+            ts_t_phase.append(round((tv - beat_entries[0][0]) / max(T_cycle, 1e-6), 3))
             ts_u_max.append(round(u_pk, 3))
             ts_dp_mmhg.append(round(dp_mmhg, 2))
             ts_wss_mean.append(round(float(np.mean(w_mag)), 3))
             ts_wss_max.append(round(float(np.max(w_mag)), 2))
 
-        if wall_ref_poly is None or not wall_wss_vecs:
+        if wall_ref_poly is None or not wall_wss_vecs or peak_dir is None:
             raise RuntimeError("Failed extracting wallShearStress time series from OpenFOAM")
 
         # Exact Hemodynamic Thrombosis & Atherogenesis Biomarkers integrated across cardiac beat!
@@ -883,10 +882,7 @@ def run_openfoam_vascular_wss(params: VascularWssParams) -> Dict[str, Any]:
         wall_vtp_str = _poly_to_vtp(nrm_f.GetOutput())
 
         # Reload Peak Systolic timestep for 3D internal velocity slice, cross-sections & streamlines!
-        reader.UpdateTimeStep(beat_times[peak_idx])
-        reader.Update()
-        mb_pk = reader.GetOutput()
-        im_pk = get_internal_mesh(mb_pk)
+        im_pk = read_vtu_pts(peak_dir / "internal.vtu")
 
         # Compute U_mag, p_mmhg, mu_mpas on internal mesh at peak systole
         u_vec_pk = numpy_support.vtk_to_numpy(im_pk.GetPointData().GetArray("U")).astype(np.float64)

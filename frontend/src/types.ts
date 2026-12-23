@@ -5,7 +5,9 @@ export type VesselGeometry =
   | 'coronary_s_curve'
   | 'tandem_stent_restenosis'
   | 'saccular_berry_aneurysm'
-  | 'aortic_arch_coarctation';
+  | 'aortic_arch_coarctation'
+  | 'helical_swirl_artery'
+  | 'post_stenotic_aneurysm';
 
 export type RheologyModel = 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
 export type WallFieldId = 'TAWSS_pa' | 'OSI' | 'RRT' | 'ECAP' | 'Peak_WSS_pa' | 'p_mmhg' | 'mu_mpas';

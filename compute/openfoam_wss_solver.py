@@ -49,6 +49,8 @@ VALID_GEOMETRIES = (
     "tandem_stent_restenosis",
     "saccular_berry_aneurysm",
     "aortic_arch_coarctation",
+    "helical_swirl_artery",
+    "post_stenotic_aneurysm",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -239,7 +241,7 @@ def _artery_centerline_and_radius(
     u: np.ndarray,
     theta: np.ndarray,
     p: VascularWssParams,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """
     Map unit axial u in [0, 1] and circumferential angle theta to:
       centerline (cx, cy, cz), local tangent (tx, ty, tz), local radius R(u, theta) [m], and L_tot [m].
@@ -322,11 +324,31 @@ def _artery_centerline_and_radius(
         b_post = np.where(np.abs(s - s_post) <= w_post, 0.5 * (1.0 + np.cos(math.pi * (s - s_post) / w_post)), 0.0)
         rad = R0 * (1.0 - 0.82 * sev * b_coa + 0.34 * sev * b_post)
         rad = np.maximum(rad, 0.28 * R0)
+    elif p.geometry == "helical_swirl_artery":
+        # Genuine 3D out-of-plane helical torsion artery (Caro 1996 swirling flow suppressing low-TAWSS/high-OSI!)
+        env = np.sin(math.pi * u) ** 2
+        cy = 0.88 * D0 * np.sin(2.0 * math.pi * u) * env
+        cz = 0.78 * D0 * np.cos(2.0 * math.pi * u) * env
+        s_c = 0.48 * L_tot
+        w_s = 1.25 * D0
+        bell = np.where(np.abs(s - s_c) <= w_s, 0.5 * (1.0 + np.cos(math.pi * (s - s_c) / w_s)), 0.0)
+        rad = R0 * (1.0 - 0.82 * sev * bell)
+        rad = np.maximum(rad, 0.28 * R0)
+    elif p.geometry == "post_stenotic_aneurysm":
+        # Focal arterial stenosis (0.34L) transitioning immediately into eccentric post-stenotic aneurysm sac (0.62L)
+        s_st, s_an = 0.34 * L_tot, 0.62 * L_tot
+        w_st, w_an = 1.05 * D0, 1.65 * D0
+        bst = np.where(np.abs(s - s_st) <= w_st, 0.5 * (1.0 + np.cos(math.pi * (s - s_st) / w_st)), 0.0)
+        ban = np.where(np.abs(s - s_an) <= w_an, 0.5 * (1.0 + np.cos(math.pi * (s - s_an) / w_an)), 0.0)
+        cy = 0.16 * sev * R0 * bst - 0.36 * sev * R0 * ban
+        rad = R0 * (1.0 - 0.86 * sev * bst + 0.82 * sev * ban)
+        rad = np.maximum(rad, 0.26 * R0)
 
-    # Analytical finite-difference centerline slope dy/dx for clean normal frame
+    # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
     u_p = np.clip(u + du, 0.0, 1.0)
     u_m = np.clip(u - du, 0.0, 1.0)
+    dzdx = np.zeros(n, dtype=np.float64)
     if p.geometry == "coronary_s_curve":
         cy_p = 1.15 * D0 * np.sin(2.0 * math.pi * u_p) * (np.sin(math.pi * u_p) ** 2)
         cy_m = 1.15 * D0 * np.sin(2.0 * math.pi * u_m) * (np.sin(math.pi * u_m) ** 2)
@@ -335,16 +357,32 @@ def _artery_centerline_and_radius(
         cy_p = 0.95 * D0 * np.sin(math.pi * u_p)
         cy_m = 0.95 * D0 * np.sin(math.pi * u_m)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "helical_swirl_artery":
+        env_p = np.sin(math.pi * u_p) ** 2
+        env_m = np.sin(math.pi * u_m) ** 2
+        cy_p = 0.88 * D0 * np.sin(2.0 * math.pi * u_p) * env_p
+        cy_m = 0.88 * D0 * np.sin(2.0 * math.pi * u_m) * env_m
+        cz_p = 0.78 * D0 * np.cos(2.0 * math.pi * u_p) * env_p
+        cz_m = 0.78 * D0 * np.cos(2.0 * math.pi * u_m) * env_m
+        dx_s = np.maximum((u_p - u_m) * L_tot, 1e-9)
+        dydx = (cy_p - cy_m) / dx_s
+        dzdx = (cz_p - cz_m) / dx_s
     else:
         dydx = np.zeros(n, dtype=np.float64)
 
-    t_norm = np.sqrt(1.0 + dydx * dydx)
+    t_norm = np.sqrt(1.0 + dydx * dydx + dzdx * dzdx)
     tx = 1.0 / t_norm
     ty = dydx / t_norm
-    # In-plane normal perpendicular to tangent: n = (-ty, tx, 0); binormal = (0, 0, 1)
+    tz = dzdx / t_norm
+    tangents = np.column_stack([tx, ty, tz])
+    # Smooth twist-free orthonormal cross-section basis (n, b) via Gram-Schmidt against +Y
+    ref_y = np.tile(np.array([0.0, 1.0, 0.0]), (n, 1))
+    n_raw = ref_y - ty[:, None] * tangents
+    n_len = np.maximum(np.linalg.norm(n_raw, axis=1, keepdims=True), 1e-12)
+    normals = n_raw / n_len
+    binormals = np.cross(tangents, normals)
     centers = np.column_stack([cx, cy, cz])
-    normals = np.column_stack([-ty, tx, np.zeros(n, dtype=np.float64)])
-    return centers, normals, rad, L_tot
+    return centers, normals, binormals, rad, L_tot
 
 
 def _morph_blockmesh_points(points_file: Path, p: VascularWssParams) -> Tuple[int, float]:
@@ -366,12 +404,12 @@ def _morph_blockmesh_points(points_file: Path, p: VascularWssParams) -> Tuple[in
     r_u = np.hypot(y_u, z_u)
     theta = np.arctan2(z_u, y_u)
 
-    centers, normals, rad, L_tot = _artery_centerline_and_radius(u, theta, p)
+    centers, normals, binormals, rad, L_tot = _artery_centerline_and_radius(u, theta, p)
     local_r = r_u * rad
     new_pts = (
         centers
         + (local_r * np.cos(theta))[:, None] * normals
-        + (local_r * np.sin(theta))[:, None] * np.array([0.0, 0.0, 1.0])[None, :]
+        + (local_r * np.sin(theta))[:, None] * binormals
     )
 
     lines = [f"({x:.9g} {y:.9g} {z:.9g})" for x, y, z in new_pts]

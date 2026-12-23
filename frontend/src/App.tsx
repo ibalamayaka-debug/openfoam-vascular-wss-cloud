@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🌀 3D 立体螺旋扭转动脉 (Caro 螺旋流抑 OSI · Bird-Carreau)',
+      p: { geometry: 'helical_swirl_artery', rheology: 'BirdCarreau', diameter_mm: 6.0, severity_pct: 35, mean_flow_ml_min: 360, heart_rate_bpm: 75, pulsatility_index: 1.3 },
+    },
+    {
+      label: '💥 斑块狭窄 + 狭窄后动脉瘤囊 (极高→极低剪切跃变 · Casson)',
+      p: { geometry: 'post_stenotic_aneurysm', rheology: 'Casson', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 360, heart_rate_bpm: 75, pulsatility_index: 1.3 },
+    },
+    {
       label: '🫧 颅内偏心囊状脑动脉瘤 85% (Casson · 瘤顶高 RRT/ECAP)',
       p: { geometry: 'saccular_berry_aneurysm', rheology: 'Casson', diameter_mm: 4.5, severity_pct: 85, mean_flow_ml_min: 180, heart_rate_bpm: 72, pulsatility_index: 1.3 },
     },
@@ -199,6 +207,8 @@ export const App: React.FC = () => {
               <option value="tandem_stent_restenosis">{t.geomTandem}</option>
               <option value="saccular_berry_aneurysm">{t.geomBerry}</option>
               <option value="aortic_arch_coarctation">{t.geomCoarct}</option>
+              <option value="helical_swirl_artery">{t.geomHelical}</option>
+              <option value="post_stenotic_aneurysm">{t.geomPostSac}</option>
             </select>
           </label>
 

@@ -16,7 +16,9 @@ interface VascularWssParams {
     | 'coronary_s_curve'
     | 'tandem_stent_restenosis'
     | 'saccular_berry_aneurysm'
-    | 'aortic_arch_coarctation';
+    | 'aortic_arch_coarctation'
+    | 'helical_swirl_artery'
+    | 'post_stenotic_aneurysm';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -63,7 +65,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
               ? 'saccular_berry_aneurysm'
               : gRaw === 'aortic_arch_coarctation'
                 ? 'aortic_arch_coarctation'
-                : 'carotid_bulb_plaque';
+                : gRaw === 'helical_swirl_artery'
+                  ? 'helical_swirl_artery'
+                  : gRaw === 'post_stenotic_aneurysm'
+                    ? 'post_stenotic_aneurysm'
+                    : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'

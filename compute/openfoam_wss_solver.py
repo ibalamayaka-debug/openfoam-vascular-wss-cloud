@@ -413,8 +413,8 @@ def _write_openfoam_case(case_dir: Path, p: VascularWssParams) -> Tuple[float, n
     t_tbl = phases * T_cycle
     q_tbl = q_mean_m3s * f_wave
 
-    # Simulate 1.20 cardiac cycles: first 0.20*T ramps cleanly from steady init, then sample 10 phases across [0.20*T, 1.20*T]!
-    t_warmup = 0.20 * T_cycle
+    # Simulate 1.12 cardiac cycles: first 0.12*T ramps cleanly from steady init, then sample 10 phases across [0.12*T, 1.12*T]!
+    t_warmup = 0.12 * T_cycle
     t_end = t_warmup + T_cycle
     write_dt = T_cycle / 10.0
 
@@ -517,7 +517,7 @@ timeFormat      general;
 timePrecision   6;
 runTimeModifiable true;
 adjustTimeStep  yes;
-maxCo           3.0;
+maxCo           6.0;
 maxDeltaT       {write_dt / 4.0:.6f};
 
 functions
@@ -720,7 +720,7 @@ def run_openfoam_vascular_wss(params: VascularWssParams) -> Dict[str, Any]:
                 pass
         time_entries.sort(key=lambda x: x[0])
 
-        t_warmup = 0.20 * T_cycle - 1e-4
+        t_warmup = 0.12 * T_cycle - 1e-4
         beat_entries = [(tv, d) for tv, d in time_entries if tv >= t_warmup]
         if len(beat_entries) < 4:
             beat_entries = time_entries

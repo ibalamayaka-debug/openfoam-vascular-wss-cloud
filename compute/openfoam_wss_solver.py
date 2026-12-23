@@ -51,6 +51,8 @@ VALID_GEOMETRIES = (
     "aortic_arch_coarctation",
     "helical_swirl_artery",
     "post_stenotic_aneurysm",
+    "tortuous_aaa_ectasia",
+    "renal_ostial_plaque",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -72,7 +74,7 @@ class VascularWssParams:
         r_map = {r.lower(): r for r in VALID_RHEOLOGIES}
         rheo = r_map.get(str(self.rheology).lower().strip(), "BirdCarreau")
         d = round(min(max(float(self.diameter_mm), 2.5), 24.0), 1)
-        max_sev = 90.0 if geom in ("fusiform_aaa", "saccular_berry_aneurysm") else 70.0
+        max_sev = 90.0 if geom in ("fusiform_aaa", "saccular_berry_aneurysm", "tortuous_aaa_ectasia") else 70.0
         sev = float(round(min(max(float(self.severity_pct), 0.0), max_sev)))
         q = float(round(min(max(float(self.mean_flow_ml_min), 40.0), 4500.0)))
         hr = float(round(min(max(float(self.heart_rate_bpm), 50.0), 120.0)))
@@ -251,7 +253,7 @@ def _artery_centerline_and_radius(
     sev = p.severity_pct / 100.0
     n = len(u)
 
-    L_tot = 9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis") else 8.0 * D0
+    L_tot = 9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia") else 8.0 * D0
     s = u * L_tot
     cx = s.copy()
     cy = np.zeros(n, dtype=np.float64)
@@ -343,6 +345,26 @@ def _artery_centerline_and_radius(
         cy = 0.16 * sev * R0 * bst - 0.36 * sev * R0 * ban
         rad = R0 * (1.0 - 0.86 * sev * bst + 0.82 * sev * ban)
         rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "tortuous_aaa_ectasia":
+        # 3D Tortuous S-Curved Abdominal Aortic Aneurysm (out-of-plane torsion + asymmetric fusiform AAA sac)
+        env = np.sin(math.pi * u) ** 2
+        cy = 0.85 * D0 * np.sin(2.0 * math.pi * u) * env
+        cz = 0.45 * D0 * env
+        s_c = 0.50 * L_tot
+        w_a = 1.95 * D0
+        bell = np.where(np.abs(s - s_c) <= w_a, 0.5 * (1.0 + np.cos(math.pi * (s - s_c) / w_a)), 0.0)
+        outer_lobe = 0.5 * (1.0 + np.cos(theta))
+        rad = R0 * (1.0 + 0.92 * sev * bell * (0.65 + 0.35 * outer_lobe))
+    elif p.geometry == "renal_ostial_plaque":
+        # Curved Aorto-Renal Ostial Atherosclerotic Plaque (proximal curved takeoff + eccentric ostial lip + distal flare)
+        cy = 0.80 * D0 * (np.sin(math.pi * u) ** 2) * (1.0 - 0.55 * u)
+        s_ost, s_fl = 0.30 * L_tot, 0.56 * L_tot
+        w_ost, w_fl = 1.05 * D0, 1.45 * D0
+        b_ost = np.where(np.abs(s - s_ost) <= w_ost, 0.5 * (1.0 + np.cos(math.pi * (s - s_ost) / w_ost)), 0.0)
+        b_fl = np.where(np.abs(s - s_fl) <= w_fl, 0.5 * (1.0 + np.cos(math.pi * (s - s_fl) / w_fl)), 0.0)
+        plaque_lobe = 0.5 * (1.0 - np.cos(theta))
+        rad = R0 * (1.0 - 0.88 * sev * b_ost * (0.35 + 0.65 * plaque_lobe) + 0.24 * sev * b_fl)
+        rad = np.maximum(rad, 0.26 * R0)
 
     # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
@@ -367,6 +389,20 @@ def _artery_centerline_and_radius(
         dx_s = np.maximum((u_p - u_m) * L_tot, 1e-9)
         dydx = (cy_p - cy_m) / dx_s
         dzdx = (cz_p - cz_m) / dx_s
+    elif p.geometry == "tortuous_aaa_ectasia":
+        env_p = np.sin(math.pi * u_p) ** 2
+        env_m = np.sin(math.pi * u_m) ** 2
+        cy_p = 0.85 * D0 * np.sin(2.0 * math.pi * u_p) * env_p
+        cy_m = 0.85 * D0 * np.sin(2.0 * math.pi * u_m) * env_m
+        cz_p = 0.45 * D0 * env_p
+        cz_m = 0.45 * D0 * env_m
+        dx_s = np.maximum((u_p - u_m) * L_tot, 1e-9)
+        dydx = (cy_p - cy_m) / dx_s
+        dzdx = (cz_p - cz_m) / dx_s
+    elif p.geometry == "renal_ostial_plaque":
+        cy_p = 0.80 * D0 * (np.sin(math.pi * u_p) ** 2) * (1.0 - 0.55 * u_p)
+        cy_m = 0.80 * D0 * (np.sin(math.pi * u_m) ** 2) * (1.0 - 0.55 * u_m)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
     else:
         dydx = np.zeros(n, dtype=np.float64)
 

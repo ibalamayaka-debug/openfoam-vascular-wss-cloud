@@ -18,7 +18,9 @@ interface VascularWssParams {
     | 'saccular_berry_aneurysm'
     | 'aortic_arch_coarctation'
     | 'helical_swirl_artery'
-    | 'post_stenotic_aneurysm';
+    | 'post_stenotic_aneurysm'
+    | 'tortuous_aaa_ectasia'
+    | 'renal_ostial_plaque';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -69,7 +71,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                   ? 'helical_swirl_artery'
                   : gRaw === 'post_stenotic_aneurysm'
                     ? 'post_stenotic_aneurysm'
-                    : 'carotid_bulb_plaque';
+                    : gRaw === 'tortuous_aaa_ectasia'
+                      ? 'tortuous_aaa_ectasia'
+                      : gRaw === 'renal_ostial_plaque'
+                        ? 'renal_ostial_plaque'
+                        : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'
@@ -80,7 +86,10 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
           ? 'Newtonian'
           : 'BirdCarreau';
   const diameter_mm = Number(Math.min(Math.max(Number(raw.diameter_mm ?? 6.5), 2.5), 24.0).toFixed(1));
-  const maxSev = geometry === 'fusiform_aaa' || geometry === 'saccular_berry_aneurysm' ? 90 : 70;
+  const maxSev =
+    geometry === 'fusiform_aaa' || geometry === 'saccular_berry_aneurysm' || geometry === 'tortuous_aaa_ectasia'
+      ? 90
+      : 70;
   const severity_pct = Number(Math.min(Math.max(Number(raw.severity_pct ?? 55), 0), maxSev).toFixed(0));
   const mean_flow_ml_min = Number(Math.min(Math.max(Number(raw.mean_flow_ml_min ?? 360), 40), 4500).toFixed(0));
   const heart_rate_bpm = Number(Math.min(Math.max(Number(raw.heart_rate_bpm ?? 75), 50), 120).toFixed(0));

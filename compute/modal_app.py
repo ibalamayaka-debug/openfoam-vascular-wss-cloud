@@ -42,7 +42,7 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v1-pimple-tawss-osi",
+            "rev": "v2-berry-coarct",
             "engine": "OpenFOAM-v2512-8core-MPI-pimpleFoam-NonNewtonian",
             "geometries": [
                 "carotid_bulb_plaque",
@@ -50,6 +50,8 @@ def fastapi_app():
                 "fusiform_aaa",
                 "coronary_s_curve",
                 "tandem_stent_restenosis",
+                "saccular_berry_aneurysm",
+                "aortic_arch_coarctation",
             ],
             "rheologies": ["BirdCarreau", "Casson", "HerschelBulkley", "Newtonian"],
         }

@@ -3,7 +3,9 @@ export type VesselGeometry =
   | 'eccentric_stenosis'
   | 'fusiform_aaa'
   | 'coronary_s_curve'
-  | 'tandem_stent_restenosis';
+  | 'tandem_stent_restenosis'
+  | 'saccular_berry_aneurysm'
+  | 'aortic_arch_coarctation';
 
 export type RheologyModel = 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
 export type WallFieldId = 'TAWSS_pa' | 'OSI' | 'RRT' | 'ECAP' | 'Peak_WSS_pa' | 'p_mmhg' | 'mu_mpas';

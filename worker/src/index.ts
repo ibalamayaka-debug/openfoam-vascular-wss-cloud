@@ -14,7 +14,9 @@ interface VascularWssParams {
     | 'eccentric_stenosis'
     | 'fusiform_aaa'
     | 'coronary_s_curve'
-    | 'tandem_stent_restenosis';
+    | 'tandem_stent_restenosis'
+    | 'saccular_berry_aneurysm'
+    | 'aortic_arch_coarctation';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -57,7 +59,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
           ? 'coronary_s_curve'
           : gRaw === 'tandem_stent_restenosis'
             ? 'tandem_stent_restenosis'
-            : 'carotid_bulb_plaque';
+            : gRaw === 'saccular_berry_aneurysm'
+              ? 'saccular_berry_aneurysm'
+              : gRaw === 'aortic_arch_coarctation'
+                ? 'aortic_arch_coarctation'
+                : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'
@@ -68,7 +74,7 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
           ? 'Newtonian'
           : 'BirdCarreau';
   const diameter_mm = Number(Math.min(Math.max(Number(raw.diameter_mm ?? 6.5), 2.5), 24.0).toFixed(1));
-  const maxSev = geometry === 'fusiform_aaa' ? 90 : 70;
+  const maxSev = geometry === 'fusiform_aaa' || geometry === 'saccular_berry_aneurysm' ? 90 : 70;
   const severity_pct = Number(Math.min(Math.max(Number(raw.severity_pct ?? 55), 0), maxSev).toFixed(0));
   const mean_flow_ml_min = Number(Math.min(Math.max(Number(raw.mean_flow_ml_min ?? 360), 40), 4500).toFixed(0));
   const heart_rate_bpm = Number(Math.min(Math.max(Number(raw.heart_rate_bpm ?? 75), 50), 120).toFixed(0));

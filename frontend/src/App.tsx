@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🫧 颅内偏心囊状脑动脉瘤 85% (Casson · 瘤顶高 RRT/ECAP)',
+      p: { geometry: 'saccular_berry_aneurysm', rheology: 'Casson', diameter_mm: 4.5, severity_pct: 85, mean_flow_ml_min: 180, heart_rate_bpm: 72, pulsatility_index: 1.3 },
+    },
+    {
+      label: '🌊 主动脉弓缩窄 CoA 55% + 缩窄后扩张 (Bird-Carreau)',
+      p: { geometry: 'aortic_arch_coarctation', rheology: 'BirdCarreau', diameter_mm: 15.0, severity_pct: 55, mean_flow_ml_min: 2800, heart_rate_bpm: 76, pulsatility_index: 1.5 },
+    },
+    {
       label: '🫀 颈动脉窦膨大 + 55% 脂质斑块 (Bird-Carreau)',
       p: { geometry: 'carotid_bulb_plaque', rheology: 'BirdCarreau', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 360, heart_rate_bpm: 75, pulsatility_index: 1.2 },
     },
@@ -189,6 +197,8 @@ export const App: React.FC = () => {
               <option value="fusiform_aaa">{t.geomAaa}</option>
               <option value="coronary_s_curve">{t.geomCoronary}</option>
               <option value="tandem_stent_restenosis">{t.geomTandem}</option>
+              <option value="saccular_berry_aneurysm">{t.geomBerry}</option>
+              <option value="aortic_arch_coarctation">{t.geomCoarct}</option>
             </select>
           </label>
 
@@ -213,9 +223,9 @@ export const App: React.FC = () => {
           <label className="input-row">
             <div className="input-head">
               <span>{t.severity}</span>
-              <input type="number" min={0} max={params.geometry === 'fusiform_aaa' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
+              <input type="number" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
             </div>
-            <input type="range" min={0} max={params.geometry === 'fusiform_aaa' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
+            <input type="range" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
           </label>
 
           <label className="input-row">

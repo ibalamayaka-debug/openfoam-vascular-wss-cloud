@@ -47,6 +47,8 @@ VALID_GEOMETRIES = (
     "fusiform_aaa",
     "coronary_s_curve",
     "tandem_stent_restenosis",
+    "saccular_berry_aneurysm",
+    "aortic_arch_coarctation",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -68,7 +70,7 @@ class VascularWssParams:
         r_map = {r.lower(): r for r in VALID_RHEOLOGIES}
         rheo = r_map.get(str(self.rheology).lower().strip(), "BirdCarreau")
         d = round(min(max(float(self.diameter_mm), 2.5), 24.0), 1)
-        max_sev = 90.0 if geom == "fusiform_aaa" else 70.0
+        max_sev = 90.0 if geom in ("fusiform_aaa", "saccular_berry_aneurysm") else 70.0
         sev = float(round(min(max(float(self.severity_pct), 0.0), max_sev)))
         q = float(round(min(max(float(self.mean_flow_ml_min), 40.0), 4500.0)))
         hr = float(round(min(max(float(self.heart_rate_bpm), 50.0), 120.0)))
@@ -300,6 +302,26 @@ def _artery_centerline_and_radius(
         cy = 0.16 * sev * R0 * (b1 - 0.85 * b2)
         rad = R0 * (1.0 - 0.90 * sev * np.maximum(b1, 0.90 * b2))
         rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "saccular_berry_aneurysm":
+        # Intracranial lateral saccular berry aneurysm dome -> deep low-TAWSS / high-RRT/ECAP stagnation dome!
+        s_c = 0.46 * L_tot
+        w_a = 1.30 * D0
+        bell = np.where(np.abs(s - s_c) <= w_a, 0.5 * (1.0 + np.cos(math.pi * (s - s_c) / w_a)), 0.0)
+        dome_lobe = 0.5 * (1.0 + np.cos(theta))
+        cy = 0.62 * sev * R0 * bell
+        rad = R0 * (1.0 + 0.95 * sev * bell * (0.35 + 0.65 * dome_lobe))
+    elif p.geometry == "aortic_arch_coarctation":
+        # Pulsatile curved aortic arch isthmus coarctation + post-stenotic dilated descending aorta!
+        env = np.sin(math.pi * u)
+        cy = 0.95 * D0 * env
+        s_coa = 0.42 * L_tot
+        w_coa = 0.95 * D0
+        b_coa = np.where(np.abs(s - s_coa) <= w_coa, 0.5 * (1.0 + np.cos(math.pi * (s - s_coa) / w_coa)), 0.0)
+        s_post = 0.68 * L_tot
+        w_post = 1.65 * D0
+        b_post = np.where(np.abs(s - s_post) <= w_post, 0.5 * (1.0 + np.cos(math.pi * (s - s_post) / w_post)), 0.0)
+        rad = R0 * (1.0 - 0.82 * sev * b_coa + 0.34 * sev * b_post)
+        rad = np.maximum(rad, 0.28 * R0)
 
     # Analytical finite-difference centerline slope dy/dx for clean normal frame
     du = 1e-4
@@ -308,6 +330,10 @@ def _artery_centerline_and_radius(
     if p.geometry == "coronary_s_curve":
         cy_p = 1.15 * D0 * np.sin(2.0 * math.pi * u_p) * (np.sin(math.pi * u_p) ** 2)
         cy_m = 1.15 * D0 * np.sin(2.0 * math.pi * u_m) * (np.sin(math.pi * u_m) ** 2)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "aortic_arch_coarctation":
+        cy_p = 0.95 * D0 * np.sin(math.pi * u_p)
+        cy_m = 0.95 * D0 * np.sin(math.pi * u_m)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
     else:
         dydx = np.zeros(n, dtype=np.float64)

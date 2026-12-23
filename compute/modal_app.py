@@ -42,7 +42,7 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v5-popliteal-sfa",
+            "rev": "v6-dolicho-bypass",
             "engine": "OpenFOAM-v2512-8core-MPI-pimpleFoam-NonNewtonian",
             "geometries": [
                 "carotid_bulb_plaque",
@@ -58,6 +58,8 @@ def fastapi_app():
                 "renal_ostial_plaque",
                 "popliteal_entrapment_bend",
                 "femoral_stent_overlap",
+                "vertebrobasilar_dolichoectasia",
+                "graft_anastomosis_hood",
             ],
             "rheologies": ["BirdCarreau", "Casson", "HerschelBulkley", "Newtonian"],
         }

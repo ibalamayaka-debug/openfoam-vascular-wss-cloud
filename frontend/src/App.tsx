@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🧠 椎基底动脉 3D 延长迂曲扩张 VBD 75% (极低剪切卒中血栓 · Casson)',
+      p: { geometry: 'vertebrobasilar_dolichoectasia', rheology: 'Casson', diameter_mm: 4.5, severity_pct: 75, mean_flow_ml_min: 170, heart_rate_bpm: 72, pulsatility_index: 1.1 },
+    },
+    {
+      label: '🪡 外科搭桥血管端侧吻合口兜帽狭窄 55% (吻合趾部高 OSI · Bird-Carreau)',
+      p: { geometry: 'graft_anastomosis_hood', rheology: 'BirdCarreau', diameter_mm: 5.0, severity_pct: 55, mean_flow_ml_min: 240, heart_rate_bpm: 76, pulsatility_index: 1.5 },
+    },
+    {
       label: '🦵 腘动脉屈膝卡压弯曲 58% (PAES 强 Dean 涡 + 内弯高 OSI · Bird-Carreau)',
       p: { geometry: 'popliteal_entrapment_bend', rheology: 'BirdCarreau', diameter_mm: 6.0, severity_pct: 58, mean_flow_ml_min: 320, heart_rate_bpm: 74, pulsatility_index: 1.7 },
     },
@@ -229,6 +237,8 @@ export const App: React.FC = () => {
               <option value="renal_ostial_plaque">{t.geomRenal}</option>
               <option value="popliteal_entrapment_bend">{t.geomPopliteal}</option>
               <option value="femoral_stent_overlap">{t.geomFemoralSfa}</option>
+              <option value="vertebrobasilar_dolichoectasia">{t.geomDolicho}</option>
+              <option value="graft_anastomosis_hood">{t.geomBypass}</option>
             </select>
           </label>
 
@@ -253,9 +263,9 @@ export const App: React.FC = () => {
           <label className="input-row">
             <div className="input-head">
               <span>{t.severity}</span>
-              <input type="number" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' || params.geometry === 'tortuous_aaa_ectasia' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
+              <input type="number" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' || params.geometry === 'tortuous_aaa_ectasia' || params.geometry === 'vertebrobasilar_dolichoectasia' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
             </div>
-            <input type="range" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' || params.geometry === 'tortuous_aaa_ectasia' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
+            <input type="range" min={0} max={params.geometry === 'fusiform_aaa' || params.geometry === 'saccular_berry_aneurysm' || params.geometry === 'tortuous_aaa_ectasia' || params.geometry === 'vertebrobasilar_dolichoectasia' ? 90 : 70} step={5} value={params.severity_pct} onChange={(e) => setParams({ ...params, severity_pct: Number(e.target.value) })} />
           </label>
 
           <label className="input-row">

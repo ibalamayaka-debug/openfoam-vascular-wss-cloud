@@ -11,7 +11,9 @@ export type VesselGeometry =
   | 'tortuous_aaa_ectasia'
   | 'renal_ostial_plaque'
   | 'popliteal_entrapment_bend'
-  | 'femoral_stent_overlap';
+  | 'femoral_stent_overlap'
+  | 'vertebrobasilar_dolichoectasia'
+  | 'graft_anastomosis_hood';
 
 export type RheologyModel = 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
 export type WallFieldId = 'TAWSS_pa' | 'OSI' | 'RRT' | 'ECAP' | 'Peak_WSS_pa' | 'p_mmhg' | 'mu_mpas';

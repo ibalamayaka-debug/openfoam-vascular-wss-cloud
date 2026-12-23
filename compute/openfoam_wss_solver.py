@@ -55,6 +55,8 @@ VALID_GEOMETRIES = (
     "renal_ostial_plaque",
     "popliteal_entrapment_bend",
     "femoral_stent_overlap",
+    "vertebrobasilar_dolichoectasia",
+    "graft_anastomosis_hood",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -76,7 +78,7 @@ class VascularWssParams:
         r_map = {r.lower(): r for r in VALID_RHEOLOGIES}
         rheo = r_map.get(str(self.rheology).lower().strip(), "BirdCarreau")
         d = round(min(max(float(self.diameter_mm), 2.5), 24.0), 1)
-        max_sev = 90.0 if geom in ("fusiform_aaa", "saccular_berry_aneurysm", "tortuous_aaa_ectasia") else 70.0
+        max_sev = 90.0 if geom in ("fusiform_aaa", "saccular_berry_aneurysm", "tortuous_aaa_ectasia", "vertebrobasilar_dolichoectasia") else 70.0
         sev = float(round(min(max(float(self.severity_pct), 0.0), max_sev)))
         q = float(round(min(max(float(self.mean_flow_ml_min), 40.0), 4500.0)))
         hr = float(round(min(max(float(self.heart_rate_bpm), 50.0), 120.0)))
@@ -255,7 +257,7 @@ def _artery_centerline_and_radius(
     sev = p.severity_pct / 100.0
     n = len(u)
 
-    L_tot = 10.0 * D0 if p.geometry == "femoral_stent_overlap" else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend") else 8.0 * D0)
+    L_tot = 10.0 * D0 if p.geometry in ("femoral_stent_overlap", "vertebrobasilar_dolichoectasia") else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend", "graft_anastomosis_hood") else 8.0 * D0)
     s = u * L_tot
     cx = s.copy()
     cy = np.zeros(n, dtype=np.float64)
@@ -387,6 +389,23 @@ def _artery_centerline_and_radius(
         bm = np.where(np.abs(s - smid) <= w_m, 0.5 * (1.0 + np.cos(math.pi * (s - smid) / w_m)), 0.0)
         rad = R0 * (1.0 - 0.86 * sev * np.maximum(b1, 0.94 * b2) + 0.14 * bm)
         rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "vertebrobasilar_dolichoectasia":
+        # 3D Out-of-Plane Vertebrobasilar Dolichoectasia: elongated corkscrew S-bend + diffuse ectatic dilation -> high-RRT brainstem stroke risk!
+        env = np.sin(math.pi * u) ** 2
+        cy = 1.15 * D0 * np.sin(2.0 * math.pi * u) * env
+        cz = 0.65 * D0 * np.sin(math.pi * u) * env
+        rad = R0 * (1.0 + 0.62 * sev * env * (0.75 + 0.25 * np.cos(theta)))
+    elif p.geometry == "graft_anastomosis_hood":
+        # End-to-Side Surgical Bypass Graft Hood: steep curved entry hood + eccentric heel/toe suture-line intimal hyperplasia!
+        cy = 1.10 * D0 * (np.sin(math.pi * u) ** 2) * (1.0 - 0.45 * u)
+        s_hood, s_toe = 0.34 * L_tot, 0.58 * L_tot
+        w_h, w_t = 1.35 * D0, 1.05 * D0
+        bh = np.where(np.abs(s - s_hood) <= w_h, 0.5 * (1.0 + np.cos(math.pi * (s - s_hood) / w_h)), 0.0)
+        bt = np.where(np.abs(s - s_toe) <= w_t, 0.5 * (1.0 + np.cos(math.pi * (s - s_toe) / w_t)), 0.0)
+        hood_lobe = 0.5 * (1.0 + np.cos(theta))
+        toe_lobe = 0.5 * (1.0 - np.cos(theta))
+        rad = R0 * (1.0 + 0.42 * bh * (0.35 + 0.65 * hood_lobe) - 0.86 * sev * bt * (0.35 + 0.65 * toe_lobe))
+        rad = np.maximum(rad, 0.26 * R0)
 
     # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
@@ -432,6 +451,20 @@ def _artery_centerline_and_radius(
     elif p.geometry == "femoral_stent_overlap":
         cy_p = 0.55 * D0 * (np.sin(math.pi * u_p) ** 2)
         cy_m = 0.55 * D0 * (np.sin(math.pi * u_m) ** 2)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "vertebrobasilar_dolichoectasia":
+        env_p = np.sin(math.pi * u_p) ** 2
+        env_m = np.sin(math.pi * u_m) ** 2
+        cy_p = 1.15 * D0 * np.sin(2.0 * math.pi * u_p) * env_p
+        cy_m = 1.15 * D0 * np.sin(2.0 * math.pi * u_m) * env_m
+        cz_p = 0.65 * D0 * np.sin(math.pi * u_p) * env_p
+        cz_m = 0.65 * D0 * np.sin(math.pi * u_m) * env_m
+        dx_s = np.maximum((u_p - u_m) * L_tot, 1e-9)
+        dydx = (cy_p - cy_m) / dx_s
+        dzdx = (cz_p - cz_m) / dx_s
+    elif p.geometry == "graft_anastomosis_hood":
+        cy_p = 1.10 * D0 * (np.sin(math.pi * u_p) ** 2) * (1.0 - 0.45 * u_p)
+        cy_m = 1.10 * D0 * (np.sin(math.pi * u_m) ** 2) * (1.0 - 0.45 * u_m)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
     else:
         dydx = np.zeros(n, dtype=np.float64)

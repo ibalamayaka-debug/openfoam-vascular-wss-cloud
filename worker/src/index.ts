@@ -22,7 +22,9 @@ interface VascularWssParams {
     | 'tortuous_aaa_ectasia'
     | 'renal_ostial_plaque'
     | 'popliteal_entrapment_bend'
-    | 'femoral_stent_overlap';
+    | 'femoral_stent_overlap'
+    | 'vertebrobasilar_dolichoectasia'
+    | 'graft_anastomosis_hood';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -81,7 +83,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                           ? 'popliteal_entrapment_bend'
                           : gRaw === 'femoral_stent_overlap'
                             ? 'femoral_stent_overlap'
-                            : 'carotid_bulb_plaque';
+                            : gRaw === 'vertebrobasilar_dolichoectasia'
+                              ? 'vertebrobasilar_dolichoectasia'
+                              : gRaw === 'graft_anastomosis_hood'
+                                ? 'graft_anastomosis_hood'
+                                : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'
@@ -93,7 +99,10 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
           : 'BirdCarreau';
   const diameter_mm = Number(Math.min(Math.max(Number(raw.diameter_mm ?? 6.5), 2.5), 24.0).toFixed(1));
   const maxSev =
-    geometry === 'fusiform_aaa' || geometry === 'saccular_berry_aneurysm' || geometry === 'tortuous_aaa_ectasia'
+    geometry === 'fusiform_aaa' ||
+    geometry === 'saccular_berry_aneurysm' ||
+    geometry === 'tortuous_aaa_ectasia' ||
+    geometry === 'vertebrobasilar_dolichoectasia'
       ? 90
       : 70;
   const severity_pct = Number(Math.min(Math.max(Number(raw.severity_pct ?? 55), 0), maxSev).toFixed(0));

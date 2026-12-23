@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '⚡ 血透动静脉内瘘 AVF 摆动段 55% (高流量内膜增生 · Bird-Carreau)',
+      p: { geometry: 'av_fistula_swing_segment', rheology: 'BirdCarreau', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 920, heart_rate_bpm: 76, pulsatility_index: 1.1 },
+    },
+    {
+      label: '🫧 感染性真菌性假性动脉瘤子囊 75% (偏心泡极高 RRT · Casson)',
+      p: { geometry: 'mycotic_saccular_bleb', rheology: 'Casson', diameter_mm: 7.0, severity_pct: 75, mean_flow_ml_min: 440, heart_rate_bpm: 84, pulsatility_index: 1.3 },
+    },
+    {
       label: '🌀 锁骨下动脉 3D 空间扭折 55% (强螺旋 Dean 涡 · Bird-Carreau)',
       p: { geometry: 'subclavian_artery_kink', rheology: 'BirdCarreau', diameter_mm: 7.0, severity_pct: 55, mean_flow_ml_min: 480, heart_rate_bpm: 72, pulsatility_index: 1.4 },
     },
@@ -259,6 +267,8 @@ export const App: React.FC = () => {
               <option value="fmd_string_of_beads">{t.geomFmdBeads}</option>
               <option value="subclavian_artery_kink">{t.geomSubclavianKink}</option>
               <option value="iliac_kissing_stents">{t.geomIliacKissing}</option>
+              <option value="av_fistula_swing_segment">{t.geomAvfSwing}</option>
+              <option value="mycotic_saccular_bleb">{t.geomMycoticBleb}</option>
             </select>
           </label>
 

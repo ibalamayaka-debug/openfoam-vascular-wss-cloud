@@ -42,7 +42,7 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v8-subclavian-kissing",
+            "rev": "v9-avf-mycotic",
             "engine": "OpenFOAM-v2512-8core-MPI-pimpleFoam-NonNewtonian",
             "geometries": [
                 "carotid_bulb_plaque",
@@ -64,6 +64,8 @@ def fastapi_app():
                 "fmd_string_of_beads",
                 "subclavian_artery_kink",
                 "iliac_kissing_stents",
+                "av_fistula_swing_segment",
+                "mycotic_saccular_bleb",
             ],
             "rheologies": ["BirdCarreau", "Casson", "HerschelBulkley", "Newtonian"],
         }

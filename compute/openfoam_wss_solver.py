@@ -61,6 +61,8 @@ VALID_GEOMETRIES = (
     "fmd_string_of_beads",
     "subclavian_artery_kink",
     "iliac_kissing_stents",
+    "av_fistula_swing_segment",
+    "mycotic_saccular_bleb",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -261,7 +263,7 @@ def _artery_centerline_and_radius(
     sev = p.severity_pct / 100.0
     n = len(u)
 
-    L_tot = 10.0 * D0 if p.geometry in ("femoral_stent_overlap", "vertebrobasilar_dolichoectasia", "fmd_string_of_beads", "subclavian_artery_kink") else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend", "graft_anastomosis_hood", "iliac_kissing_stents") else 8.0 * D0)
+    L_tot = 10.0 * D0 if p.geometry in ("femoral_stent_overlap", "vertebrobasilar_dolichoectasia", "fmd_string_of_beads", "subclavian_artery_kink") else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend", "graft_anastomosis_hood", "iliac_kissing_stents", "av_fistula_swing_segment") else 8.0 * D0)
     s = u * L_tot
     cx = s.copy()
     cy = np.zeros(n, dtype=np.float64)
@@ -450,6 +452,28 @@ def _artery_centerline_and_radius(
         d_flat = 0.24 * np.cos(2.0 * theta) + 0.32 * (0.5 * (1.0 - np.cos(theta)))
         rad = R0 * (1.0 - 0.70 * sev * bst * d_flat - 0.58 * sev * bed)
         rad = np.maximum(rad, 0.28 * R0)
+    elif p.geometry == "av_fistula_swing_segment":
+        # Hemodialysis AV Fistula Juxta-Anastomotic Swing-Segment: sharp curved venous arch + outflow dilation & swing stenosis!
+        cy = 1.38 * D0 * (np.sin(math.pi * u) ** 2) * (1.0 - 0.25 * u)
+        cz = 0.38 * D0 * np.sin(2.0 * math.pi * u) * (np.sin(math.pi * u) ** 2)
+        s_sw, w_sw = 0.42 * L_tot, 0.95 * D0
+        s_dil, w_dil = 0.72 * L_tot, 1.45 * D0
+        bsw = np.where(np.abs(s - s_sw) <= w_sw, 0.5 * (1.0 + np.cos(math.pi * (s - s_sw) / w_sw)), 0.0)
+        bdil = np.where(np.abs(s - s_dil) <= w_dil, 0.5 * (1.0 + np.cos(math.pi * (s - s_dil) / w_dil)), 0.0)
+        inner_w = 0.5 * (1.0 - np.cos(theta))
+        rad = R0 * (1.0 - 0.82 * sev * bsw * (0.35 + 0.65 * inner_w) + 0.42 * bdil)
+        rad = np.maximum(rad, 0.28 * R0)
+    elif p.geometry == "mycotic_saccular_bleb":
+        # Infected Mycotic Pseudoaneurysm with Narrow Neck + Thin-Walled Eccentric Daughter Bleb (Extreme RRT/Rupture Risk!)
+        s_sac, w_sac = 0.48 * L_tot, 1.20 * D0
+        s_blb, w_blb = 0.54 * L_tot, 0.65 * D0
+        bsac = np.where(np.abs(s - s_sac) <= w_sac, 0.5 * (1.0 + np.cos(math.pi * (s - s_sac) / w_sac)), 0.0)
+        bblb = np.where(np.abs(s - s_blb) <= w_blb, 0.5 * (1.0 + np.cos(math.pi * (s - s_blb) / w_blb)), 0.0)
+        lobe = np.maximum(0.0, np.cos(theta)) ** 2
+        bleb_lobe = np.maximum(0.0, np.cos(theta - 0.35)) ** 4
+        cy = 0.32 * sev * R0 * bsac + 0.26 * sev * R0 * bblb
+        rad = R0 * (1.0 + 0.95 * sev * bsac * (0.18 + 0.82 * lobe) + 0.72 * sev * bblb * bleb_lobe)
+        rad = np.maximum(rad, 0.30 * R0)
 
     # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
@@ -528,6 +552,16 @@ def _artery_centerline_and_radius(
         cy_p = 0.48 * D0 * (np.sin(math.pi * u_p) ** 2)
         cy_m = 0.48 * D0 * (np.sin(math.pi * u_m) ** 2)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "av_fistula_swing_segment":
+        env_p = np.sin(math.pi * u_p) ** 2
+        env_m = np.sin(math.pi * u_m) ** 2
+        cy_p = 1.38 * D0 * env_p * (1.0 - 0.25 * u_p)
+        cy_m = 1.38 * D0 * env_m * (1.0 - 0.25 * u_m)
+        cz_p = 0.38 * D0 * np.sin(2.0 * math.pi * u_p) * env_p
+        cz_m = 0.38 * D0 * np.sin(2.0 * math.pi * u_m) * env_m
+        dx_s = np.maximum((u_p - u_m) * L_tot, 1e-9)
+        dydx = (cy_p - cy_m) / dx_s
+        dzdx = (cz_p - cz_m) / dx_s
     else:
         dydx = np.zeros(n, dtype=np.float64)
 

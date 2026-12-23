@@ -17,7 +17,9 @@ export type VesselGeometry =
   | 'carotid_web_shelf'
   | 'fmd_string_of_beads'
   | 'subclavian_artery_kink'
-  | 'iliac_kissing_stents';
+  | 'iliac_kissing_stents'
+  | 'av_fistula_swing_segment'
+  | 'mycotic_saccular_bleb';
 
 export type RheologyModel = 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
 export type WallFieldId = 'TAWSS_pa' | 'OSI' | 'RRT' | 'ECAP' | 'Peak_WSS_pa' | 'p_mmhg' | 'mu_mpas';

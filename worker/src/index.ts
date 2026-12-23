@@ -28,7 +28,9 @@ interface VascularWssParams {
     | 'carotid_web_shelf'
     | 'fmd_string_of_beads'
     | 'subclavian_artery_kink'
-    | 'iliac_kissing_stents';
+    | 'iliac_kissing_stents'
+    | 'av_fistula_swing_segment'
+    | 'mycotic_saccular_bleb';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -99,7 +101,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                                       ? 'subclavian_artery_kink'
                                       : gRaw === 'iliac_kissing_stents'
                                         ? 'iliac_kissing_stents'
-                                        : 'carotid_bulb_plaque';
+                                        : gRaw === 'av_fistula_swing_segment'
+                                          ? 'av_fistula_swing_segment'
+                                          : gRaw === 'mycotic_saccular_bleb'
+                                            ? 'mycotic_saccular_bleb'
+                                            : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'

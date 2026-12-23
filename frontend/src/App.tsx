@@ -124,6 +124,14 @@ export const App: React.FC = () => {
 
   const PRESETS: Array<{ label: string; p: VascularWssParams }> = [
     {
+      label: '🦵 腘动脉屈膝卡压弯曲 58% (PAES 强 Dean 涡 + 内弯高 OSI · Bird-Carreau)',
+      p: { geometry: 'popliteal_entrapment_bend', rheology: 'BirdCarreau', diameter_mm: 6.0, severity_pct: 58, mean_flow_ml_min: 320, heart_rate_bpm: 74, pulsatility_index: 1.7 },
+    },
+    {
+      label: '🦿 股浅动脉 SFA 支架双端再狭窄 55% (高脉动下肢波形 · Casson)',
+      p: { geometry: 'femoral_stent_overlap', rheology: 'Casson', diameter_mm: 6.5, severity_pct: 55, mean_flow_ml_min: 380, heart_rate_bpm: 70, pulsatility_index: 1.8 },
+    },
+    {
       label: '🧬 3D 迂曲 S 型腹主动脉瘤 AAA 80% (扭转低剪切血栓 · Casson)',
       p: { geometry: 'tortuous_aaa_ectasia', rheology: 'Casson', diameter_mm: 18.0, severity_pct: 80, mean_flow_ml_min: 1900, heart_rate_bpm: 74, pulsatility_index: 1.5 },
     },
@@ -219,6 +227,8 @@ export const App: React.FC = () => {
               <option value="post_stenotic_aneurysm">{t.geomPostSac}</option>
               <option value="tortuous_aaa_ectasia">{t.geomTortAaa}</option>
               <option value="renal_ostial_plaque">{t.geomRenal}</option>
+              <option value="popliteal_entrapment_bend">{t.geomPopliteal}</option>
+              <option value="femoral_stent_overlap">{t.geomFemoralSfa}</option>
             </select>
           </label>
 

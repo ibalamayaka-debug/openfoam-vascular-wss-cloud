@@ -20,7 +20,9 @@ interface VascularWssParams {
     | 'helical_swirl_artery'
     | 'post_stenotic_aneurysm'
     | 'tortuous_aaa_ectasia'
-    | 'renal_ostial_plaque';
+    | 'renal_ostial_plaque'
+    | 'popliteal_entrapment_bend'
+    | 'femoral_stent_overlap';
   rheology: 'BirdCarreau' | 'Casson' | 'HerschelBulkley' | 'Newtonian';
   diameter_mm: number;
   severity_pct: number;
@@ -75,7 +77,11 @@ function normalize(raw: Partial<VascularWssParams>): VascularWssParams {
                       ? 'tortuous_aaa_ectasia'
                       : gRaw === 'renal_ostial_plaque'
                         ? 'renal_ostial_plaque'
-                        : 'carotid_bulb_plaque';
+                        : gRaw === 'popliteal_entrapment_bend'
+                          ? 'popliteal_entrapment_bend'
+                          : gRaw === 'femoral_stent_overlap'
+                            ? 'femoral_stent_overlap'
+                            : 'carotid_bulb_plaque';
   const rRaw = String(raw.rheology ?? 'BirdCarreau').toLowerCase().trim();
   const rheology: VascularWssParams['rheology'] =
     rRaw === 'casson'

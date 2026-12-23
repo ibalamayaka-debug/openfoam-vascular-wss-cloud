@@ -42,7 +42,7 @@ def fastapi_app():
     def health():
         return {
             "status": "ok",
-            "rev": "v4-tortuousaaa-renal",
+            "rev": "v5-popliteal-sfa",
             "engine": "OpenFOAM-v2512-8core-MPI-pimpleFoam-NonNewtonian",
             "geometries": [
                 "carotid_bulb_plaque",
@@ -56,6 +56,8 @@ def fastapi_app():
                 "post_stenotic_aneurysm",
                 "tortuous_aaa_ectasia",
                 "renal_ostial_plaque",
+                "popliteal_entrapment_bend",
+                "femoral_stent_overlap",
             ],
             "rheologies": ["BirdCarreau", "Casson", "HerschelBulkley", "Newtonian"],
         }

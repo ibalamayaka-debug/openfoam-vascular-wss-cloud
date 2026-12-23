@@ -53,6 +53,8 @@ VALID_GEOMETRIES = (
     "post_stenotic_aneurysm",
     "tortuous_aaa_ectasia",
     "renal_ostial_plaque",
+    "popliteal_entrapment_bend",
+    "femoral_stent_overlap",
 )
 
 VALID_RHEOLOGIES = ("BirdCarreau", "Casson", "HerschelBulkley", "Newtonian")
@@ -253,7 +255,7 @@ def _artery_centerline_and_radius(
     sev = p.severity_pct / 100.0
     n = len(u)
 
-    L_tot = 9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia") else 8.0 * D0
+    L_tot = 10.0 * D0 if p.geometry == "femoral_stent_overlap" else (9.0 * D0 if p.geometry in ("coronary_s_curve", "tandem_stent_restenosis", "tortuous_aaa_ectasia", "popliteal_entrapment_bend") else 8.0 * D0)
     s = u * L_tot
     cx = s.copy()
     cy = np.zeros(n, dtype=np.float64)
@@ -365,6 +367,26 @@ def _artery_centerline_and_radius(
         plaque_lobe = 0.5 * (1.0 - np.cos(theta))
         rad = R0 * (1.0 - 0.88 * sev * b_ost * (0.35 + 0.65 * plaque_lobe) + 0.24 * sev * b_fl)
         rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "popliteal_entrapment_bend":
+        # Popliteal Artery Entrapment Syndrome (PAES): sharp knee-flexion arch + apex muscular compression + post-bend ectasia
+        cy = 1.45 * D0 * (np.sin(math.pi * u) ** 2)
+        s_c, s_ec = 0.48 * L_tot, 0.72 * L_tot
+        w_c, w_ec = 1.05 * D0, 1.35 * D0
+        b_c = np.where(np.abs(s - s_c) <= w_c, 0.5 * (1.0 + np.cos(math.pi * (s - s_c) / w_c)), 0.0)
+        b_ec = np.where(np.abs(s - s_ec) <= w_ec, 0.5 * (1.0 + np.cos(math.pi * (s - s_ec) / w_ec)), 0.0)
+        inner_lobe = 0.5 * (1.0 - np.cos(theta))
+        rad = R0 * (1.0 - 0.86 * sev * b_c * (0.35 + 0.65 * inner_lobe) + 0.22 * sev * b_ec)
+        rad = np.maximum(rad, 0.26 * R0)
+    elif p.geometry == "femoral_stent_overlap":
+        # Superficial Femoral Artery (SFA) Candy-Wrapper Stent-Edge Restenosis (proximal + distal edge intimal hyperplasia)
+        cy = 0.55 * D0 * (np.sin(math.pi * u) ** 2)
+        s1, s2, smid = 0.26 * L_tot, 0.72 * L_tot, 0.49 * L_tot
+        w_e, w_m = 0.85 * D0, 1.45 * D0
+        b1 = np.where(np.abs(s - s1) <= w_e, 0.5 * (1.0 + np.cos(math.pi * (s - s1) / w_e)), 0.0)
+        b2 = np.where(np.abs(s - s2) <= w_e, 0.5 * (1.0 + np.cos(math.pi * (s - s2) / w_e)), 0.0)
+        bm = np.where(np.abs(s - smid) <= w_m, 0.5 * (1.0 + np.cos(math.pi * (s - smid) / w_m)), 0.0)
+        rad = R0 * (1.0 - 0.86 * sev * np.maximum(b1, 0.94 * b2) + 0.14 * bm)
+        rad = np.maximum(rad, 0.26 * R0)
 
     # Analytical finite-difference 3D centerline tangent (tx, ty, tz) & orthonormal Bishop frame (n, b)
     du = 1e-4
@@ -402,6 +424,14 @@ def _artery_centerline_and_radius(
     elif p.geometry == "renal_ostial_plaque":
         cy_p = 0.80 * D0 * (np.sin(math.pi * u_p) ** 2) * (1.0 - 0.55 * u_p)
         cy_m = 0.80 * D0 * (np.sin(math.pi * u_m) ** 2) * (1.0 - 0.55 * u_m)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "popliteal_entrapment_bend":
+        cy_p = 1.45 * D0 * (np.sin(math.pi * u_p) ** 2)
+        cy_m = 1.45 * D0 * (np.sin(math.pi * u_m) ** 2)
+        dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
+    elif p.geometry == "femoral_stent_overlap":
+        cy_p = 0.55 * D0 * (np.sin(math.pi * u_p) ** 2)
+        cy_m = 0.55 * D0 * (np.sin(math.pi * u_m) ** 2)
         dydx = (cy_p - cy_m) / np.maximum((u_p - u_m) * L_tot, 1e-9)
     else:
         dydx = np.zeros(n, dtype=np.float64)
